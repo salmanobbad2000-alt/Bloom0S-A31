@@ -52,6 +52,27 @@ No separate `prebuilts/clang/kernel/linux-x86/clang-r416183b` project was found 
 
 The manifest does provide the expected Linux GCC 4.9 cross-toolchain projects for AArch64 and ARM, which supports the GCC/binutils side of the configured legacy kernel build. The presence of the platform host Clang project does not settle the kernel's effective compiler selection. Actual synced file paths, compiler versions, and the final kernel make command remain unverified; a kernel-only compile is still required.
 
+## Correction — exact BloomOS kernel make invocation traced
+
+The previous assessment marked the effective compiler as wholly unknown because the kernel's top-level Makefile contains a GCC-oriented `CC` assignment. That was too cautious/incomplete: the pinned BloomOS kernel task was inspected, and it explicitly supplies a command-line `CC` override when Clang compilation is enabled. Command-line Make variables take precedence over ordinary Makefile assignments.
+
+From the pinned `vendor_bloom/build/tasks/kernel.mk` and `config/BoardConfigKernel.mk`:
+
+- `TARGET_KERNEL_CLANG_COMPILE` defaults to enabled unless set to `false`.
+- The device does not set it to `false`; therefore the common kernel task selects its Clang path.
+- The task prepends `TARGET_KERNEL_CLANG_PATH/bin` to PATH and supplies `CC="$(CCACHE_BIN) clang"` (or `CC="clang"` when no ccache wrapper is configured) on the kernel make command.
+- The task supplies `CLANG_TRIPLE=aarch64-linux-gnu-` for arm64.
+- The common BoardConfig sets `HOSTCC` and `HOSTCXX` to the pinned `clang-r416183b1` prebuilt.
+- The shared kernel config sets the arm64 GCC 4.9 prefix to `aarch64-linux-android-` and supplies 32-bit ARM compatibility prefixes for the arm64 build.
+- The pinned LineageOS 19.1 Soong source sets default platform Clang to `clang-r416183b1` (Clang 12.0.7), absent an environment override.
+- The device's `TARGET_KERNEL_ADDITIONAL_FLAGS += LLVM=1 LLVM_IAS=1` is appended by the kernel task to `KERNEL_MAKE_FLAGS`, so these flags do reach the generated make command even though the shared BoardConfig's automatic LLVM flag branch only covers kernel versions 5.4 and 5.10.
+
+### Updated assessment
+
+The intended effective compiler is therefore Clang, with GCC 4.9 cross-binutils/toolchain paths available for compatibility; the earlier suggestion that the GCC-oriented top-level `CC` assignment necessarily wins is incorrect. The configured LLVM flags are explicitly passed by the device config, but whether this exact Linux 4.9.117 MediaTek tree correctly uses LLVM integrated assembler and all requested LLVM substitutions remains **unverified**. The final expanded command has not been captured from a real product build, the prebuilts have not been checked in a synced checkout, and no kernel compilation has run.
+
+Do not change the compiler flags based on static review alone. The next decisive check is a kernel-only build in the actual pinned source tree, with its emitted command and tool versions recorded.
+
 ## Required next checks
 1. Inspect the exact LineageOS 19.1 build/make kernel task to determine how TARGET_KERNEL_ADDITIONAL_FLAGS and TARGET_KERNEL_CLANG_COMPILE are translated into make arguments.
 2. Record the final kernel make command for this device and determine the effective CC, CROSS_COMPILE, LLVM, LLVM_IAS, HOSTCC, and HOSTCXX values.
