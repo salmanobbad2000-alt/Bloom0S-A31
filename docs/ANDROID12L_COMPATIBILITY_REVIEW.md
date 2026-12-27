@@ -43,6 +43,34 @@ The device BoardConfig and kernel configuration include permissive SELinux boot 
 
 A device-tree `vendorsetup.sh` was not found at the inspected branch path. A kernel README.md fetch returned 404, although the kernel Makefile, README, and defconfig were accessible. These observations require checking the actual repository tree and build integration; they are not by themselves proof that the source is unusable.
 
+
+### 7. Android 9 vendor-library layout and Android 12L linker risk — high priority
+
+A static inventory of the vendor repository at branch `bloom-1.0` (tree SHA `1ab8cdc591aed329130107cbc449f14ec01117cc`) found:
+
+- 341 files under `proprietary/vendor/lib/` and 534 under `proprietary/vendor/lib64/`.
+- 83 32-bit and 83 64-bit libraries under the legacy `proprietary/lib/vndk-28/` and `proprietary/lib64/vndk-28/` directories. The generated vendor makefile maps these into `system/lib/vndk-28/` and `system/lib64/vndk-28/`.
+- The makefile also contains many direct copies of legacy MediaTek libraries into `system/lib/` and `system/lib64/`, alongside the vendor-partition copies. The source layout is clearly Android 9-era and must be checked against the Android 12L linker namespaces and the selected VNDK configuration; the file names and directory presence do not prove that these libraries are loadable on API 32.
+- The device configuration previously inspected sets `BOARD_VNDK_VERSION := current`, while this vendor payload carries a `vndk-28` snapshot. Treat this as a configuration mismatch requiring reconciliation, not as proof of a runtime failure. Do not assume that changing the variable alone is a valid fix.
+- Four biometric/face service libraries are explicitly copied to both `system/lib` and `system/lib64`. Their legacy system placement and dependencies need separate review against the Android 12 partition/linker model.
+
+#### Remosaic-specific inventory
+
+The vendor tree contains these four supporting libraries:
+
+- `vendor/lib/libremosaic_wrapper.so`
+- `vendor/lib/libremosaiclib.so`
+- `vendor/lib64/libremosaic_wrapper.so`
+- `vendor/lib64/libremosaiclib.so`
+
+It also contains the 64-bit MediaTek camera Lomo-effect implementation/interface libraries. However, the repository tree does **not** contain `remosaic_daemon`, and the generated vendor makefile only copies the supporting shared libraries; it does not declare a corresponding daemon executable or a prebuilt shared-library module with explicit dependency metadata. Therefore, the presence of the libraries does not resolve the previously recorded missing-service finding and does not prove that the camera feature can start or work.
+
+#### Scope and limitations
+
+This was a path/name and makefile inventory only. The repository connector did not provide ELF metadata, so no ABI header, DT_NEEDED list, symbol-version, SONAME, or linker-namespace validation was performed. No `readelf`, `checkvintf`, Soong/Make evaluation, image assembly, or runtime test was run. The 32/64-bit directory split is evidence of intended ABI variants, not proof that each binary has the correct ELF architecture or compatible dependencies.
+
+**Status:** vendor-library compatibility with Android 12L remains unverified. The next meaningful technical gate is ELF dependency/ABI analysis and evaluation of the final linker namespace/VNDK configuration in the exact LineageOS 19.1 build environment.
+
 ## Decision
 
 **Do not start flashing or change device partitions.** Current evidence supports identifying candidate source repositories only. It does not support claiming a ready Android 12L ROM.
@@ -63,5 +91,5 @@ A device-tree `vendorsetup.sh` was not found at the inspected branch path. A ker
 - Device compatibility matrix: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/compatibility_matrix.xml
 - Proprietary blob list: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/proprietary-files.txt
 - Device product configuration: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/device.mk
-- Vendor makefile: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-2.0/OP4C7D-vendor.mk
+- Vendor makefile: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-1.0/OP4C7D-vendor.mk
 - Kernel source: https://github.com/BloomOSLabs/android_kernel_oppo_OP4C7D/tree/bloom-2.0
