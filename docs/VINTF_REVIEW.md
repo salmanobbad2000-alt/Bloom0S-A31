@@ -1,0 +1,84 @@
+# BloomOS-A31 — VINTF Review (Phase 3)
+
+Date: 2026-12-27
+Target: OPPO A31 CPH2015 / OP4C7D / MT6765
+Scope: Static XML/source review only. No build, VTS, boot test, or device modification has been performed.
+
+## 1. Important FCM clarification
+
+The device manifest declares target-level="3". This is the device's shipping/target FCM level, not an Android SDK/API level.
+
+Android 12 uses FCM level 6 as its current level, but Android framework releases carry multiple FCMs for upgrade compatibility. Therefore, target level 3 is not automatically incompatible with Android 12L. The correct check is whether the chosen Android 12L framework branch includes and accepts FCM level 3 and whether the HAL declarations satisfy that matrix. AOSP matching rules require the device manifest target level to match the FCM level of the matrix being used; they do not require every upgraded device to change to the newest FCM level.
+
+Sources:
+- AOSP FCM lifecycle: https://source.android.com/docs/core/architecture/vintf/fcm
+- AOSP matching rules: https://source.android.com/docs/core/architecture/vintf/match-rules
+- AOSP FCM 3 matrix reference: https://android.googlesource.com/platform/hardware/interfaces/+/dd789ad9d/compatibility_matrices/compatibility_matrix.3.xml
+
+## 2. Device manifest findings
+
+The device manifest contains 66 HIDL HAL blocks and declares target FCM level 3.
+
+A text-level comparison against the FCM 3 matrix shows that the required core HAL declarations appear in the device manifest:
+- audio 4.0
+- audio.effect 4.0
+- DRM 1.1
+- gatekeeper 1.0
+- graphics composer 2.1
+- graphics mapper 2.0
+- media OMX 1.0
+
+Important qualification: the DRM manifest block has a version element of 1.0 but also contains explicit @1.1 fqname entries. This needs validation by Android VINTF tooling (assemble_vintf / target-files VINTF check); a text-only review cannot certify that the final assembled manifest passes.
+
+Other listed device HALs include camera provider 2.4, configstore 1.1, keymaster 3.0, health 2.0, radio 1.2, Wi-Fi 1.2, and MediaTek/Oppo vendor HALs. Presence in XML does not prove that each corresponding service binary starts or works at runtime.
+
+## 3. Device compatibility matrix
+
+The active device compatibility matrix is included from BoardConfig.mk via DEVICE_MATRIX_FILE. It requires framework-side interfaces including:
+- android.frameworks.schedulerservice 1.0
+- android.frameworks.sensorservice 1.0
+- android.hidl.allocator / manager / memory / token 1.0
+- android.system.wifi.keystore 1.0
+- vendor-ndk 32 and system-sdk 32
+
+These requirements must be checked against the exact Android 12L framework manifest and framework compatibility data used by the ROM branch. In particular, scheduler-service availability is FCM-level dependent; do not remove or alter this requirement without a proper VINTF comparison.
+
+The file named framework_compatibility_matrix.xml.disabled is not active as a device-specific framework matrix. It contains only an AVB entry and must not be treated as the Android 12L framework compatibility matrix.
+
+## 4. ODM manifest selection
+
+The vendor tree contains four ODM VINTF variants: manifest_dsds.xml, manifest_qsqs.xml, manifest_ss.xml, and manifest_tsts.xml.
+
+The generated OP4C7D-vendor.mk selects only manifest_dsds.xml through ODM_MANIFEST_FILES. This is a concrete build selection, not merely a list of files in the repository. The selected DSDS manifest declares radio 1.2 and MediaTek radio 3.21 instances for two SIM slots.
+
+The CPH2015 product/SKU selection should be confirmed against the actual stock firmware properties before changing this selection. Do not copy all four variants into the build.
+
+## 5. Current VINTF status
+
+Preliminary text-level result: promising, but not passed.
+
+Positive:
+- Device target FCM level 3 is not by itself a blocker for an Android 12L upgrade.
+- The required core HAL declarations visible in the FCM 3 matrix are represented in the device manifest.
+- The vendor build makefile selects a specific DSDS ODM manifest.
+
+Still unverified:
+1. The exact Android 12L framework branch's FCM 3 and framework manifest contents.
+2. The device compatibility matrix's framework-side HAL requirements against that exact framework manifest.
+3. Final assembled VINTF output, including the DRM 1.1 declaration.
+4. CPH2015 SKU/DSDS selection against stock firmware properties.
+5. Actual vendor HAL service availability and runtime behavior.
+
+## 6. Next validation
+
+Use the exact Android 12L source branch selected for BloomOS and run its host-side VINTF assembly/compatibility checks against the generated target-files package. Then inspect failures one by one. No manual HAL version edits should be made based only on this static review.
+
+Do not flash or modify partitions. The device must remain untouched until a reproducible build, VINTF pass, and recovery plan are available.
+
+## Source files inspected
+
+- Device manifest: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/manifest.xml
+- Device compatibility matrix: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/compatibility_matrix.xml
+- Device BoardConfig: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/BoardConfig.mk
+- Vendor makefile: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-2.0/OP4C7D-vendor.mk
+- Selected DSDS manifest: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-2.0/proprietary/vendor/odm/etc/vintf/manifest_dsds.xml
