@@ -72,3 +72,34 @@ Result: Do not describe this configuration as a full LLVM toolchain build. It is
 Before editing configuration, confirm the exact LLVM_PREBUILTS_VERSION value and the presence of the required compiler/binutils in a complete Linux build environment. Then run a kernel-only build and preserve the full command/output log. Only that test can establish whether this legacy MediaTek kernel compiles successfully with the selected mixed Clang/GCC toolchain.
 
 No source configuration was changed in this audit.
+
+
+## Follow-up: prebuilt version and manifest resolution (2026-12-27)
+
+### Clang version — RESOLVED AT SOURCE LEVEL
+- LineageOS 19.1's pinned android_build_soong source defines ClangDefaultVersion as clang-r416183b1 (cc/config/global.go, line 148).
+- The same source returns ClangDefaultVersion as the default unless LLVM_PREBUILTS_VERSION is explicitly overridden.
+- Bloom's pinned vendor_bloom BoardConfigKernel.mk sets CLANG_PREBUILTS to prebuilts/clang/host/<host>/clang-r416183b1.
+- Therefore the Bloom HOSTCC/HOSTCXX paths and LineageOS 19.1's default kernel clang path are intended to resolve to the same Android S compiler directory, provided the standard AOSP prebuilt project is synced and no environment override changes LLVM_PREBUILTS_VERSION.
+- AOSP's prebuilt documentation identifies clang-r416183b1 as the Android S release compiler. Android 12L belongs to the Android S release family.
+- Important distinction: the separate LineageOS repository named android_prebuilts_clang_kernel_linux-x86_clang-r416183b is a different kernel-only prebuilt project and is not the same as the host platform directory clang-r416183b1. It must not be substituted for the configured path.
+
+### GCC toolchain availability — MANIFEST AND FILE TREE CHECKED
+- LineageOS 19.1 default manifest includes the Linux x86_64 AArch64 GCC 4.9 and ARM GCC 4.9 prebuilt projects.
+- Both corresponding repositories expose a lineage-19.1 branch.
+- Their bin directories contain the expected AArch64 GCC 4.9 utilities, including aarch64-linux-android-as, ld, gcc, plus kernel-prefixed variants.
+- The 32-bit ARM GCC 4.9 bin directory contains arm-linux-androidkernel-as, ld, gcc, matching the configured CROSS_COMPILE_ARM32 prefix.
+- The Bloom BoardConfigKernel.mk configured directories and prefixes therefore have corresponding tool names in the pinned LineageOS 19.1 GCC prebuilts.
+
+### Revised status
+- Clang version name: RESOLVED at source level (clang-r416183b1).
+- Clang path agreement between Bloom host compiler variables and Lineage kernel task default: RESOLVED at source level.
+- AArch64 GCC 4.9 prebuilt branch and tool names: VERIFIED in source manifest/repository tree.
+- ARM32 compatibility GCC 4.9 prebuilt branch and kernel-prefixed tool names: VERIFIED in source manifest/repository tree.
+- Exact downloaded file presence on a real build host: NOT TESTED.
+- Actual compiler executable invocation: NOT TESTED.
+- Kernel-only build: NOT RUN.
+- Full Android build: NOT RUN.
+
+## Next gate
+The source-level toolchain naming and manifest integration now look internally consistent. The remaining proof is operational: sync the pinned manifest on a suitable Linux build host, verify the compiler binaries exist and report their versions, then run a kernel-only build and retain the complete log. No kernel flags or source settings should be changed before that test.
