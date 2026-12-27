@@ -90,6 +90,30 @@ The device tree's `init.project.rc` imports `init.mt6765.usb.rc` by basename; th
 
 No source init files were edited. This remains static source analysis; no Android init parser or image packaging was run.
 
+## Init service executable cross-check (2026-12-27)
+
+A static inventory of the device tree's principal init scripts found service declarations referencing both Android platform executables and device/vendor-specific executables. Platform paths such as `/system/bin/sh`, `/system/bin/mv`, `/system/bin/sdcard`, and `/system/bin/dumpstate` are supplied by the Android platform and were not treated as missing vendor payloads.
+
+The vendor tree was checked using its complete recursive Git tree (2,110 entries) and the generated `OP4C7D-vendor.mk` copy list. Positive matches include:
+- `/vendor/bin/mnld`
+- `/vendor/bin/meta_tst`
+- `/vendor/bin/self-init`
+- `/vendor/bin/hw/wpa_supplicant`
+
+Unresolved vendor executable references in the inspected init scripts include:
+- `/vendor/bin/launchpppoe`
+- `/vendor/bin/mbimd`
+- `/vendor/bin/md_minilog_util`
+- `/vendor/bin/viarild`
+- `/vendor/bin/permission_check`
+- `/vendor/bin/terservice`
+- `/vendor/bin/spm_loader`
+- `/vendor/bin/remosaic_daemon`
+
+These names were not found in the complete vendor tree or the generated vendor copy list. This establishes a source-packaging gap in the repositories inspected, not proof that each service is required at runtime: some may be obsolete, SKU-specific, supplied by an external firmware package, or unreachable under current property conditions. Do not remove or replace services solely from this static result. The next verification must trace each service's start triggers and product package sources, then validate the final image/service graph.
+
+Additional review item: several init service entries use helper scripts such as `/system/bin/autochmod.sh` and `/vendor/bin/sh`; these are interpreter/helper dependencies and must be checked separately from the service payload names. No init parser, image build, or runtime test was performed.
+
 ## Result
 
 - SELinux enforcing/release readiness: FAIL.
