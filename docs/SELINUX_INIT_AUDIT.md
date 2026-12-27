@@ -136,6 +136,25 @@ Priority from source evidence:
 
 No service was deleted or edited. A missing binary cannot be declared safely removable based only on an absent explicit `start` line: product packages, vendor init imports, property-triggered actions outside these inspected files, and the final assembled image can change reachability.
 
+## Android 12L service compatibility and active-dependency triage (2026-12-27)
+
+Cross-checked the unresolved executable paths against the complete device/vendor source trees and the generated vendor copy manifest. No replacement executable or package entry was found for `permission_check`, `remosaic_daemon`, `terservice`, or `spm_loader`.
+
+Priority findings:
+- **`permission_check` — confirmed explicit boot-flow dependency.** The init script starts it on both `vold.decrypt=trigger_restart_min_framework` and `vold.decrypt=trigger_restart_framework`. Its executable is absent from both checked repositories and the generated vendor copy list. This is a high-priority unresolved dependency.
+- **`remosaic_daemon` — confirmed conditional dependency.** It is started after `sys.boot_completed=1`. The daemon executable is absent, although the vendor tree and copy manifest do contain `libremosaic_wrapper.so` and `libremosaiclib.so` for 32-bit and 64-bit. Libraries do not substitute for the missing daemon executable; this looks like an incomplete remosaic payload or a stale init service reference.
+- **`terservice` — potentially active by class.** Its service is assigned to `class core`, has no `disabled` option, and no matching executable was found. Android init starts core-class services during boot, so treat this as an active missing dependency until proven otherwise.
+- **`spm_loader` (`spm_script`) — potentially active by class.** It is also assigned to `class core`, has no `disabled` option, and its executable is absent. Treat as an active missing dependency.
+- **`launchpppoe` and `mbimd` — explicitly disabled, no explicit start action found in the inspected init files.**
+- **`md_minilog_util` and `viarild` — explicitly disabled and no explicit start action found.** `viarild` is tied to a VIA/C2K RIL library and SDIO device path, so it appears variant-specific; the CPH2015 SKU mapping is not established.
+
+Android 12L compatibility status:
+- The init directives used here (`service`, `disabled`, `oneshot`, `class core`, property-triggered `start`) are longstanding Android init constructs and are not, by themselves, evidence of an Android 12L parser incompatibility.
+- That does **not** validate the actual service binaries, their linked shared libraries, SELinux domains, property triggers, init import resolution, or hardware interfaces under Android 12L.
+- No Android 12L init parser, preprocessor, linker/ELF dependency check, image build, or runtime test was run. The effective preprocessed init files and target SKU-specific vendor package set remain unverified.
+
+Conclusion: the source is **not yet dependency-clean for a build-readiness claim**. Resolve or formally exclude the four potentially active services first, especially `permission_check` and `remosaic_daemon`. Do not delete service declarations merely to silence missing-file findings. Any exclusion must be justified by the actual CPH2015 stock firmware/package set and the final product configuration.
+
 ## Result
 
 - SELinux enforcing/release readiness: FAIL.
