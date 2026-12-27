@@ -45,13 +45,25 @@ These requirements must be checked against the exact Android 12L framework manif
 
 The file named framework_compatibility_matrix.xml.disabled is not active as a device-specific framework matrix. It contains only an AVB entry and must not be treated as the Android 12L framework compatibility matrix.
 
-## 4. ODM manifest selection
+## 4. ODM manifest selection — corrected source-level finding
 
-The vendor tree contains four ODM VINTF variants: manifest_dsds.xml, manifest_qsqs.xml, manifest_ss.xml, and manifest_tsts.xml.
+The earlier statement that the generated vendor makefile selects only `manifest_dsds.xml` was incorrect and is superseded by this review.
 
-The generated OP4C7D-vendor.mk selects only manifest_dsds.xml through ODM_MANIFEST_FILES. This is a concrete build selection, not merely a list of files in the repository. The selected DSDS manifest declares radio 1.2 and MediaTek radio 3.21 instances for two SIM slots.
+The current `OP4C7D-vendor.mk` at vendor branch `bloom-1.0` contains four unconditional `PRODUCT_COPY_FILES` entries (lines 2019–2022). They copy all four named files into `$(TARGET_COPY_OUT_VENDOR)/odm/etc/vintf/`:
 
-The CPH2015 product/SKU selection should be confirmed against the actual stock firmware properties before changing this selection. Do not copy all four variants into the build.
+- `manifest_dsds.xml`
+- `manifest_qsqs.xml`
+- `manifest_ss.xml`
+- `manifest_tsts.xml`
+
+No `ODM_MANIFEST_FILES` selection was found in this makefile. The four files use distinct filenames; the static inspection does not establish whether the Android 12L VINTF loader consumes any of these nonstandard filenames, or whether another build/runtime mechanism selects one. Therefore, it is not accurate to claim that DSDS is selected by the makefile, nor to claim that all four are merged into the active device manifest.
+
+There is supporting evidence that the intended device configuration is dual-SIM/DSDS:
+- The device `manifest.xml` declares radio and MediaTek radio instances for `slot1` and `slot2`, plus secure-element instances `SIM1` and `SIM2`.
+- The vendor repository's `vendor.prop` contains `persist.radio.multisim.config=dsds`, `persist.vendor.radio.msimmode=dsds`, and `ro.telephony.sim.count=2`.
+- The separate `manifest_dsds.xml` declares two radio slots and two secure-element instances.
+
+This is consistency evidence for DSDS, not proof that `manifest_dsds.xml` is the active ODM manifest. The exact target path, file loading behavior, and CPH2015 stock SKU must be confirmed from the final Android 12L build configuration and assembled VINTF output.
 
 ## 4A. Exact LineageOS 19.1 FCM 3 matrix cross-check (2026-12-27)
 
@@ -93,5 +105,6 @@ Do not flash or modify partitions. The device must remain untouched until a repr
 - Device manifest: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/manifest.xml
 - Device compatibility matrix: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/compatibility_matrix.xml
 - Device BoardConfig: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/BoardConfig.mk
-- Vendor makefile: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-2.0/OP4C7D-vendor.mk
-- Selected DSDS manifest: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-2.0/proprietary/vendor/odm/etc/vintf/manifest_dsds.xml
+- Vendor makefile: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-1.0/OP4C7D-vendor.mk
+- DSDS manifest candidate: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-1.0/proprietary/vendor/odm/etc/vintf/manifest_dsds.xml
+- Vendor properties file: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/vendor.prop
