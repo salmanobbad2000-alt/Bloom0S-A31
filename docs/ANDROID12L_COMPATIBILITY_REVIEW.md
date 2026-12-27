@@ -114,6 +114,17 @@ This creates a high-priority VINTF assembly question: confirm how the final buil
 - All four ODM radio manifests are copied by the vendor makefile; exact SKU selection and final VINTF assembly are still unresolved.
 - No source files were changed in the upstream device/vendor repositories. This update is documentation only; no Android build, XML parser, `assemble_vintf`, `checkvintf`, or device test was run.
 
+
+### 9. ODM manifest selection cross-check — correction and current evidence
+
+The VINTF review found a correction to the earlier interpretation: `OP4C7D-vendor.mk` does not select only the DSDS manifest. Its lines 2019–2022 unconditionally copy all four named variants into `$(TARGET_COPY_OUT_VENDOR)/odm/etc/vintf/`. No `ODM_MANIFEST_FILES` selector was found in that makefile.
+
+The device's base `manifest.xml` declares two radio slots (`slot1`, `slot2`) and two secure-element instances (`SIM1`, `SIM2`). The vendor `vendor.prop` file records DSDS settings (`persist.radio.multisim.config=dsds`, `persist.vendor.radio.msimmode=dsds`, `ro.telephony.sim.count=2`), and the separate `manifest_dsds.xml` also declares two slots. These are consistent with a dual-SIM configuration.
+
+However, this does not prove that the named `manifest_dsds.xml` is loaded as the active ODM manifest. The static review did not establish how Android 12L handles these four nonstandard filenames under `vendor/odm/etc/vintf/`, nor did it inspect a final assembled VINTF image. Treat manifest selection as unresolved until the exact build output and VINTF assembly checks confirm it.
+
+The earlier VINTF report has been corrected to remove the inaccurate claim that the makefile selects DSDS alone. This remains documentation/source inspection only; no build or device test was performed.
+
 ## Decision
 
 **Do not start flashing or change device partitions.** Current evidence supports identifying candidate source repositories only. It does not support claiming a ready Android 12L ROM.
