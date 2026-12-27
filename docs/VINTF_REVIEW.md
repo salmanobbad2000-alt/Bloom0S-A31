@@ -53,6 +53,19 @@ The generated OP4C7D-vendor.mk selects only manifest_dsds.xml through ODM_MANIFE
 
 The CPH2015 product/SKU selection should be confirmed against the actual stock firmware properties before changing this selection. Do not copy all four variants into the build.
 
+## 4A. Exact LineageOS 19.1 FCM 3 matrix cross-check (2026-12-27)
+
+The exact `LineageOS/android_hardware_interfaces` file `compatibility_matrices/compatibility_matrix.3.xml` was retrieved from branch `lineage-19.1` at commit `a75ed25f1d361bb8da200c825514dc67fc3e5b2f`.
+
+Confirmed source-level observations:
+- The Android 12L base branch contains a framework compatibility matrix explicitly marked `type="framework" level="3"`. This confirms that FCM 3 is present in the selected branch; the device's target-level 3 is not rejected solely because Android 12L's current FCM is newer.
+- The FCM 3 matrix marks DRM 1.1 as a required HAL (`optional="false"`), with crypto and DRM factory interfaces.
+- The device manifest includes explicit DRM 1.1 factory FQNames, but its enclosing DRM HAL block declares `<version>1.0</version>`. This remains a concrete XML consistency item for `assemble_vintf` / final VINTF validation; do not edit it based on text comparison alone.
+- The active device compatibility matrix requires `android.frameworks.schedulerservice@1.0`, `android.frameworks.sensorservice@1.0`, several core `android.hidl.*@1.0` services, Wi-Fi keystore, vendor-ndk 32, and system-sdk 32. This file must be checked against the exact assembled framework manifest and framework matrix, not just the FCM 3 file.
+- The selected ODM DSDS manifest overrides radio, MediaTek radio, and secure-element HAL declarations. Its use is established by the vendor makefile, but whether DSDS matches the actual CPH2015 stock SKU remains unconfirmed.
+
+This is a source-level comparison only. No `assemble_vintf`, `checkvintf`, target-files packaging, VTS, or runtime HAL test has been run. It is not a VINTF pass.
+
 ## 5. Current VINTF status
 
 Preliminary text-level result: promising, but not passed.
