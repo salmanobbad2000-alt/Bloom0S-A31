@@ -66,6 +66,30 @@ Confirmed:
 
 No source files were modified. No init parser, preprocessor, policy compiler, neverallow, or runtime test was executed.
 
+## Init import dependency resolution (2026-12-27)
+
+The complete recursive source trees were queried at branch `bloom-2.0` (device tree: 76 entries; vendor tree: 2,110 entries; neither API tree response was truncated). The device `rootdir/Android.mk` was checked against the imports in `rootdir/etc/init.mt6765.rc`.
+
+Confirmed packaged-by-device imports:
+- `/vendor/etc/init/hw/init.connectivity.rc`
+- `/vendor/etc/init/hw/init.mt6765.usb.rc`
+- `/vendor/etc/init/hw/init.project.rc`
+- `/vendor/etc/init/hw/init.aee.rc` and `/system/etc/init/hw/init.aee.rc`
+- `/vendor/etc/init/hw/init.sensor_1_0.rc`
+- `/vendor/etc/init/hw/init.modem.rc`
+The Android makefile contains prebuilt install rules for these source files, including separate vendor/system AEE destinations. It also installs `init.oppo.debug.rc`, `init.oppo.face.rc`, and `init.oppo.seccommon.rc` at the root paths imported by init.
+
+Unresolved imports at the checked source revisions:
+- `/FWUpgradeInit.rc`: no matching file in the complete device or vendor source trees, and no install rule in `rootdir/Android.mk`.
+- `/vendor/etc/init/hw/init.volte.rc`: no matching file in either complete source tree and no install rule in `rootdir/Android.mk`.
+- `/vendor/etc/init/hw/init.mal.rc`: no matching file in either complete source tree and no install rule in `rootdir/Android.mk`.
+
+These are concrete unresolved import references in the checked source set. They may be supplied by a separately sourced proprietary image or another product package, but no such source/package is established by the repository evidence. The final product make graph and built images must confirm whether they are genuinely absent before any removal or replacement is considered.
+
+The device tree's `init.project.rc` imports `init.mt6765.usb.rc` by basename; the makefile installs that file in `/vendor/etc/init/hw`, which is the expected vendor init search location, but parser/import resolution still needs a build-time check.
+
+No source init files were edited. This remains static source analysis; no Android init parser or image packaging was run.
+
 ## Result
 
 - SELinux enforcing/release readiness: FAIL.
