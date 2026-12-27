@@ -1,0 +1,67 @@
+# OP4C7D SELinux and init Audit
+
+Date: 2026-12-27
+Target: OPPO A31 CPH2015 / OP4C7D / MT6765
+Source: BloomOSLabs/android_device_oppo_OP4C7D
+Inspected ref: 93abe47f27f9848749bb106b4958663261727f0c
+Android 12L baseline under evaluation: LineageOS 19.1
+
+## Scope and method
+
+Static source review of BoardConfig.mk, the device sepolicy directory, default.prop, rootdir/Android.mk, and selected init rc files (including init.mt6765.rc, init.oppo.debug.rc, init.oppo.fingerprints.rc, init.oppo.seccommon.rc, factory_init.rc, init.modem.rc, and fstab.mt6765). No Android build, init parser, sepolicy compilation, device boot, or runtime test was run.
+
+## Findings
+
+### 1. SELinux policy is not ready for Android 12L — BLOCKER
+
+- BoardConfig.mk adds device/oppo/OP4C7D/sepolicy to BOARD_SEPOLICY_DIRS and sets SELINUX_IGNORE_NEVERALLOWS := true.
+- The inspected sepolicy directory contains only file_contexts, with one mapping: /custom to system_file. No device .te policy, property contexts, service contexts, hwservice contexts, or other policy source files are present in this directory at the inspected commit.
+- Multiple init service declarations explicitly request domains such as rutilsdaemon, nativedump, junklog, and perf_record. The device policy directory does not define these domains. Some definitions might exist in vendor policy; that must be checked in the complete Android 12L/vendor policy merge before concluding they are unresolved at final build time.
+- BoardConfig.mk and the kernel command line both set SELinux permissive. The kernel defconfig was previously found to embed androidboot.selinux=permissive as well.
+- Therefore this source configuration cannot be accepted as a secure enforcing-mode release policy. Neverallow bypass must not be retained as a release solution.
+
+### 2. Debug and privileged init services — HIGH RISK
+
+- init.oppo.debug.rc declares numerous root-run diagnostic/logging services, including layerdump, cont_systrace, junk-log helpers, performance capture, dmesg/sysinfo collection, screen recording, and other vendor debugging helpers.
+- Several services use hard-coded SELinux labels (for example nativedump, rutilsdaemon, junklog, and perf_record). These require matching, narrowly scoped policy definitions and binary/path labels; permissive mode is not a substitute.
+- init.oppo.seccommon.rc creates directories with mode 0777 and runs key_transfer as root with a custom SELinux label.
+- init.oppo.fingerprints.rc and init.mt6765.rc assign broad permissions to selected device nodes; examples in the reviewed files include chmod 0666 on fingerprint-related nodes and various hardware/debug nodes. Each access must be justified against the actual service domain and least-privilege requirements.
+- init.mt6765.rc also mounts debugfs and adjusts many vendor-specific sysfs/procfs/device-node permissions. These paths and permissions must be validated against Android 12L and the actual kernel/vendor interfaces.
+
+### 3. Init integration and Android 12L parser compatibility — NOT VERIFIED
+
+- rootdir/Android.mk installs a large set of legacy vendor init files into vendor and root locations, including init.mt6765.rc, factory_init.rc, meta_init.rc, init.modem.rc, init.oppo.debug.rc, and fingerprint/face scripts.
+- init.mt6765.rc imports a number of vendor init fragments and assumes legacy paths such as /vendor/etc/init/hw and /FWUpgradeInit.rc. The final image must prove that every imported file exists at the installed destination.
+- Some files contain vendor preprocessor directives such as #ifdef VENDOR_EDIT. The exact preprocessing stage and resulting installed rc text must be confirmed; Android init must not receive unprocessed conditional directives.
+- The reviewed scripts include legacy paths, kernel nodes, cgroup/stune interfaces, and MediaTek-specific services. Their existence and semantics cannot be established from text alone.
+- init parser validation and import-graph validation against the exact LineageOS 19.1 build output have not been run.
+
+### 4. Device file contexts are incomplete as a standalone policy set — BLOCKER FOR POLICY SIGN-OFF
+
+- sepolicy/file_contexts only labels /custom in this device directory.
+- The device tree has many vendor-specific device nodes, mount points, scripts, and service executables. Their final labels may be supplied by platform/vendor policy or vendor image file_contexts, but the combined policy must be inspected and checked.
+- No claim is made that the final merged policy has no labels; only that the device-specific policy source here is extremely minimal and cannot be signed off in isolation.
+
+## Required remediation gates
+
+1. Inspect the exact LineageOS 19.1 system/sepolicy and vendor policy merge, including the proprietary vendor policy sources, and resolve all domain/context references.
+2. Create or port narrowly scoped device policy only where justified by actual hardware services and denials. Do not invent broad allow rules.
+3. Remove permissive boot arguments and SELINUX_IGNORE_NEVERALLOWS only after policy compiles and required neverallow checks pass.
+4. Review every root/disabled/debug init service; disable/remove nonessential production diagnostics and constrain remaining services.
+5. Replace broad world-writable permissions with least-privilege ownership/modes where functionality permits; confirm exact node ownership and labels.
+6. Validate all imports, preprocessor output, service executables, and rc syntax using the Android 12L build/parser tooling.
+7. Run policy compilation, neverallow checks, init validation, and VINTF checks on the built target-files package before any device test.
+
+## Result
+
+- SELinux enforcing/release readiness: FAIL.
+- Device policy completeness from this repository alone: FAIL / insufficient.
+- Debug/root init surface: HIGH RISK; requires reduction and policy validation.
+- Init import and parser compatibility on Android 12L: NOT VERIFIED.
+- Runtime behavior: NOT TESTED.
+- ROM build: NOT RUN.
+- Device flashed or modified: NO.
+
+## Next gate
+
+The next step is not to flip SELinux to enforcing blindly. First inspect the exact Android 12L combined policy and vendor policy inputs, map every referenced domain and label, then prepare a minimal policy port and validate it with the target build tools. Preserve the current source baseline until these checks are complete.
