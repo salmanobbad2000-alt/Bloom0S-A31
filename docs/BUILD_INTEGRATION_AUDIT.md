@@ -16,14 +16,15 @@ These checks confirm that basic product registration and local source paths are 
 
 ## Build blockers and high-risk compatibility items
 
-### 1. Kernel version and compiler integration — unresolved / high risk
+### 1. Kernel version and compiler integration — source-level path traced; runtime compatibility untested
 
 - Kernel source reports Linux 4.9.117.
 - Device `BoardConfig.mk` sets `TARGET_KERNEL_ADDITIONAL_FLAGS += LLVM=1 LLVM_IAS=1`.
-- BloomOS `vendor/bloom/config/BoardConfigKernel.mk` defines a clang prebuilt path (`clang-r416183b1`) and host clang variables, but its LLVM flag branch only adds `LLVM=1 LLVM_IAS=1` automatically for kernel versions 5.4 and 5.10.
-- The same common makefile derives the arm64 cross-compile prefix from the GCC 4.9 toolchain. The inspected Linux 4.9 kernel Makefile sets `CC = $(CROSS_COMPILE)gcc` and does not show the newer `LLVM=1` selection logic in the inspected compiler assignment area.
+- The pinned BloomOS kernel task defaults Clang compilation to enabled and passes `CC=clang` as a command-line make variable. This takes precedence over the kernel Makefile's ordinary GCC-oriented `CC` assignment.
+- The task appends `TARGET_KERNEL_ADDITIONAL_FLAGS` to the kernel make flags, so the device's `LLVM=1 LLVM_IAS=1` values are forwarded.
+- The pinned Linux 4.9 Kbuild files inspected do not implement the modern `LLVM=1` / `LLVM_IAS=1` tool-selection behavior. The intended setup is Clang for C compilation with GCC 4.9-prefixed assembler/linker tools, not a proven all-LLVM toolchain.
 
-Assessment: the device-specific LLVM flags are not enough to establish that the 4.9 kernel is actually compiled with clang. The intended compiler path is inconsistent/unclear. This must be resolved by inspecting the exact Android build kernel invocation and then running a kernel-only compile test in a proper build environment. Do not change the compiler flags blindly.
+Assessment: the source-level compiler selection is no longer ambiguous. However, actual binary resolution, the fully expanded command, and successful compilation of this Linux 4.9.117 tree remain untested. Do not change flags until a kernel-only build log identifies a concrete failure.
 
 ### 2. Legacy kernel command line and SELinux — release blocker
 
@@ -80,7 +81,7 @@ The exact compiler/binutils binaries and final expanded command remain untested 
 
 - Product registration: PASS (text-level only).
 - Device/vendor path wiring: PASS (text-level only).
-- Kernel 4.9.117 with the declared LLVM/GCC setup: NOT VERIFIED; high-risk blocker.
+- Kernel Clang/GCC invocation: source-level wiring reviewed; Linux 4.9.117 compilation remains NOT VERIFIED.
 - SELinux release configuration: FAIL for release readiness; development settings must be removed/reworked after policy audit.
 - Recovery/VINTF validation: NOT VERIFIED; bypass must not be counted as a pass.
 - Android 12L full product build: NOT RUN.
@@ -89,8 +90,7 @@ The exact compiler/binutils binaries and final expanded command remain untested 
 
 ## Next gate
 
-1. Resolve the kernel compiler invocation from the Android 12L build system and prove whether this 4.9 tree builds with the selected toolchain.
-2. Run a kernel-only compile test without touching the phone.
+1. Verify the configured compiler and binutils in a synced Linux x86_64 checkout, capture the expanded kernel make command, and run a kernel-only compile test without touching the phone.
 3. Port SELinux policy toward enforcing mode and remove neverallow/recovery validation bypasses only after the corresponding policy and VINTF checks are corrected.
 4. Validate every listed product module against the pinned LineageOS 19.1 tree.
 
