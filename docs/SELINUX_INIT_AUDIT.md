@@ -114,6 +114,28 @@ These names were not found in the complete vendor tree or the generated vendor c
 
 Additional review item: several init service entries use helper scripts such as `/system/bin/autochmod.sh` and `/vendor/bin/sh`; these are interpreter/helper dependencies and must be checked separately from the service payload names. No init parser, image build, or runtime test was performed.
 
+## Service start-condition and legacy-path review (2026-12-27)
+
+The service declarations and visible start actions were inspected in `init.mt6765.rc`, `init.modem.rc`, and `init.project.rc`. This is a source-level trigger review only; init import order, preprocessor output, class activation, and runtime behavior remain untested.
+
+Findings for the eight unresolved vendor executable references:
+
+- `launchpppoe` (`pppoe_wlan0`, init.mt6765.rc): explicitly `disabled` and `oneshot`; no `start pppoe_wlan0` action was found in the inspected device init sources. It appears dormant in the checked source set.
+- `mbimd` (`mbimd`, init.mt6765.rc): explicitly `disabled` and `oneshot`; no explicit start action found in the inspected device init sources. Appears dormant in the checked source set.
+- `md_minilog_util` (init.modem.rc): explicitly `disabled` and `oneshot`; no explicit start action found in the inspected device init sources. Appears dormant in the checked source set.
+- `viarild` (init.modem.rc): explicitly `disabled` and `oneshot`; no explicit start action found in the inspected device init sources. It is a legacy VIA/C2K RIL path with a VIA-specific shared library and sockets, suggesting a carrier/modem variant dependency; do not assume it applies to the target SKU.
+- `permission_check` (init.modem.rc): **not dormant**. It is explicitly started on both `vold.decrypt=trigger_restart_min_framework` and `vold.decrypt=trigger_restart_framework` in init.mt6765.rc. Its missing executable is therefore a high-priority unresolved dependency.
+- `terservice` (init.modem.rc): assigned to `class core`, user `radio`, `oneshot`. No explicit `start terservice` action was found; class activation may start it automatically, so treat it as potentially active until the effective init class behavior and SKU need are confirmed.
+- `spm_loader` (`spm_script`, init.project.rc): assigned to `class core`, user `system`, `oneshot`. No explicit start action; class activation may start it automatically. Treat as potentially active.
+- `remosaic_daemon` (init.project.rc): explicitly `disabled`; it is explicitly started when `sys.boot_completed=1`. Its absent vendor binary is an active conditional dependency, not an unused declaration.
+
+Priority from source evidence:
+1. Resolve `permission_check` and `remosaic_daemon` first (explicit start actions).
+2. Verify `terservice` and `spm_loader` against the actual CPH2015 SKU and class-start behavior.
+3. Confirm whether the disabled `launchpppoe`, `mbimd`, `md_minilog_util`, and VIA-specific `viarild` paths are intentionally excluded or supplied externally.
+
+No service was deleted or edited. A missing binary cannot be declared safely removable based only on an absent explicit `start` line: product packages, vendor init imports, property-triggered actions outside these inspected files, and the final assembled image can change reachability.
+
 ## Result
 
 - SELinux enforcing/release readiness: FAIL.
