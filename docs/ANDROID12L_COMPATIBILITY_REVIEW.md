@@ -71,6 +71,49 @@ This was a path/name and makefile inventory only. The repository connector did n
 
 **Status:** vendor-library compatibility with Android 12L remains unverified. The next meaningful technical gate is ELF dependency/ABI analysis and evaluation of the final linker namespace/VNDK configuration in the exact LineageOS 19.1 build environment.
 
+
+### 8. HAL service, media configuration, and ODM manifest cross-check
+
+The vendor tree and generated makefile were cross-checked against the device manifest and selected device product configuration.
+
+#### HALs with source-level support present
+
+The vendor inventory contains the named service executables and several matching implementation libraries for core device services, including:
+
+- Audio HIDL 4.0 service, with the device manifest declaring `android.hardware.audio@4.0`.
+- Bluetooth HIDL 1.0 service and its MediaTek implementation, matching the device manifest's Bluetooth 1.0 declaration.
+- Wi-Fi HIDL 1.0 service and its MediaTek implementation, while the device manifest declares Wi-Fi 1.2. This is not automatically a mismatch: the implementation may expose a newer interface, but the exact service registration and compatibility still need validation.
+- Camera provider 2.4 implementation library and `camerahalserver`, consistent with the device manifest's camera provider 2.4 declaration.
+- Sensors implementation and several other HIDL service binaries referenced by the vendor payload.
+
+This is a presence/name cross-check only. It does not verify that each service binary registers every declared instance, that its ELF dependencies resolve, or that its HAL passes Android 12L VINTF checks.
+
+#### Media and audio XML configuration
+
+The audio policy references A2DP, USB, remote-submix, hearing-aid, and volume configuration fragments. The hearing-aid fragment is stored under the source tree's `proprietary/etc/` path rather than `proprietary/vendor/etc/`; the generated makefile separately maps the proprietary `etc` payload into the vendor image. Therefore, the source-path difference alone is not evidence of a missing target file.
+
+The media codec configuration includes MediaTek audio/video, Google audio/video, and FFmpeg fragments; all referenced codec fragments checked in the vendor tree are present. XML syntax, include resolution in the final image, codec registration, and runtime behavior remain untested.
+
+#### ODM VINTF manifest selection — high-priority unresolved issue
+
+Four ODM manifest files exist and the generated vendor makefile copies all four into the same target directory, `vendor/odm/etc/vintf/`:
+
+- `manifest_dsds.xml`
+- `manifest_qsqs.xml`
+- `manifest_ss.xml`
+- `manifest_tsts.xml`
+
+They describe different radio/SIM instance layouts: single-SIM, dual-SIM, triple-SIM, and quad-SIM variants. The DSDS file explicitly overrides radio and secure-element declarations; the others declare their own instance sets. The makefile entries inspected show unconditional copy mappings for all four files, with no visible SKU/property-based selection in that makefile.
+
+This creates a high-priority VINTF assembly question: confirm how the final build selects or consumes these ODM manifests for the exact CPH2015 SKU. Do not assume that all four can safely be present together, and do not select one based only on the model name. The handset's exact stock SKU/SIM configuration and final assembled VINTF must settle this.
+
+#### Updated assessment
+
+- Audio, Bluetooth, Wi-Fi, and camera service files are present by path, but runtime compatibility is not established.
+- Wi-Fi's declared manifest version (1.2) versus the service executable name (1.0) needs registration-level verification rather than judging from the filename.
+- All four ODM radio manifests are copied by the vendor makefile; exact SKU selection and final VINTF assembly are still unresolved.
+- No source files were changed in the upstream device/vendor repositories. This update is documentation only; no Android build, XML parser, `assemble_vintf`, `checkvintf`, or device test was run.
+
 ## Decision
 
 **Do not start flashing or change device partitions.** Current evidence supports identifying candidate source repositories only. It does not support claiming a ready Android 12L ROM.
