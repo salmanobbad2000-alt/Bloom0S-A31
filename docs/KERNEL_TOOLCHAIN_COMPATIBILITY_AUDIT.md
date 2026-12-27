@@ -36,6 +36,22 @@ Static inspection of device BoardConfig.mk, vendor_bloom/config/BoardConfigKerne
 - Kernel defconfig CONFIG_CMDLINE also includes androidboot.selinux=permissive.
 - This is a security/release blocker already tracked in SELinux_INIT_AUDIT.md. It must not be removed until the combined policy is compiled and validated; equally, permissive mode must not be treated as a release-ready workaround.
 
+## Additional check — pinned LineageOS 19.1 manifest toolchain entries
+
+The LineageOS 19.1 `default.xml` and `snippets/lineage.xml` were inspected from the selected branch.
+
+Confirmed manifest declarations include:
+- `prebuilts/clang/host/linux-x86` — platform host Clang package.
+- `prebuilts/gcc/linux-x86/aarch64/aarch64-linux-android-4.9` — Linux-hosted AArch64 Android GCC 4.9 cross-toolchain.
+- `prebuilts/gcc/linux-x86/arm/arm-linux-androideabi-4.9` — Linux-hosted 32-bit ARM Android GCC 4.9 cross-toolchain.
+- The corresponding Darwin GCC projects are also listed, but are not the Linux build-host tools.
+
+No separate `prebuilts/clang/kernel/linux-x86/clang-r416183b` project was found in these two manifest files. This is not by itself proof that the configured compiler path is unavailable: the shared build may use the platform host Clang package or another source. It does mean the standalone kernel-Clang prebuilt must not be assumed to arrive from the inspected manifest entries.
+
+### Updated assessment
+
+The manifest does provide the expected Linux GCC 4.9 cross-toolchain projects for AArch64 and ARM, which supports the GCC/binutils side of the configured legacy kernel build. The presence of the platform host Clang project does not settle the kernel's effective compiler selection. Actual synced file paths, compiler versions, and the final kernel make command remain unverified; a kernel-only compile is still required.
+
 ## Required next checks
 1. Inspect the exact LineageOS 19.1 build/make kernel task to determine how TARGET_KERNEL_ADDITIONAL_FLAGS and TARGET_KERNEL_CLANG_COMPILE are translated into make arguments.
 2. Record the final kernel make command for this device and determine the effective CC, CROSS_COMPILE, LLVM, LLVM_IAS, HOSTCC, and HOSTCXX values.
