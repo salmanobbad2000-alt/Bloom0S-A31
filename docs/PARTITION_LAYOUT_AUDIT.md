@@ -67,3 +67,5 @@ No partition layout values or fstab entries were modified. No image was built an
 - Device recovery fstab: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/rootdir/etc/fstab.mt6765
 - Vendor fstab: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-1.0/proprietary/vendor/etc/fstab.mt6765
 - Vendor BoardConfig: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-1.0/BoardConfigVendor.mk
+
+- Secondary CPH2015 eMMC capacity/partition report (community forum; not an authoritative partition map): https://www.martview-forum.com/threads/oppo-a31-cph-2015-successfully-flashed-by-hydra-tool.39634/
