@@ -6,20 +6,20 @@
     <remote name="bloom" fetch="https://github.com/" />
     <remote name="lineage" fetch="https://github.com/" />
 
-    <project name="BloomOSLabs/android_device_oppo_OP4C7D"
+    <project name="salmanobbad2000-alt/android_device_oppo_OP4C7D"
              path="device/oppo/OP4C7D"
              remote="bloom"
-             revision="93abe47f27f9848749bb106b4958663261727f0c" />
+             revision="bloom-1.0" />
 
-    <project name="BloomOSLabs/android_kernel_oppo_OP4C7D"
+    <project name="salmanobbad2000-alt/android_kernel_oppo_OP4C7D"
              path="kernel/oppo/OP4C7D"
              remote="bloom"
-             revision="2d30f0caba3d9ad658698c70a4f18134bcac5073" />
+             revision="bloom-2.0" />
 
-    <project name="BloomOSLabs/proprietary_vendor_oppo_OP4C7D"
+    <project name="salmanobbad2000-alt/proprietary_vendor_oppo_OP4C7D"
              path="vendor/oppo/OP4C7D"
              remote="bloom"
-             revision="3b7aba099aad5058ce3400d5622cb10fb4a164fb" />
+             revision="bloom-1.0" />
 
     <project name="BloomOSLabs/vendor_bloom"
              path="vendor/bloom"
