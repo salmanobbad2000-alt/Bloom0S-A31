@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+    <!-- BloomOS-A31 device-specific projects for the OPPO A31 (OP4C7D).
+         Base Android source: LineageOS 19.1 / Android 12L. -->
+
+    <remote name="bloom" fetch="https://github.com/" />
+    <remote name="lineage" fetch="https://github.com/" />
+
+    <project name="BloomOSLabs/android_device_oppo_OP4C7D"
+             path="device/oppo/OP4C7D"
+             remote="bloom"
+             revision="93abe47f27f9848749bb106b4958663261727f0c" />
+
+    <project name="BloomOSLabs/android_kernel_oppo_OP4C7D"
+             path="kernel/oppo/OP4C7D"
+             remote="bloom"
+             revision="2d30f0caba3d9ad658698c70a4f18134bcac5073" />
+
+    <project name="BloomOSLabs/proprietary_vendor_oppo_OP4C7D"
+             path="vendor/oppo/OP4C7D"
+             remote="bloom"
+             revision="3b7aba099aad5058ce3400d5622cb10fb4a164fb" />
+
+    <project name="BloomOSLabs/vendor_bloom"
+             path="vendor/bloom"
+             remote="bloom"
+             revision="9d3b1a24875e1f72ad6c1a73e0b1855a25a106c4" />
+
+    <project name="LineageOS/android_vendor_crowdin"
+             path="vendor/crowdin"
+             remote="lineage"
+             revision="c7f86d6917aae291203fd5989d0cb7016c8511ab" />
+</manifest>
