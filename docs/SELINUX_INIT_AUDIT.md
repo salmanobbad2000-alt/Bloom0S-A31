@@ -52,6 +52,20 @@ Static source review of BoardConfig.mk, the device sepolicy directory, default.p
 6. Validate all imports, preprocessor output, service executables, and rc syntax using the Android 12L build/parser tooling.
 7. Run policy compilation, neverallow checks, init validation, and VINTF checks on the built target-files package before any device test.
 
+## Additional exact-path verification (2026-12-27)
+
+The exact source paths were rechecked at the pinned device-tree revision. This resolves the earlier path ambiguity: the init files are under `rootdir/etc/`, and `rootdir/Android.mk` installs them into root or vendor init locations.
+
+Confirmed:
+- `rootdir/Android.mk` installs `init.oppo.debug.rc`, `init.oppo.face.rc`, `init.oppo.fingerprints.rc`, and `init.oppo.seccommon.rc` into `$(TARGET_ROOT_OUT)`; `init.mt6765.rc` is installed both as a vendor init fragment and at root.
+- `init.mt6765.rc` imports several vendor fragments, including connectivity, USB, project, AEE, modem and sensor fragments, plus root-level face/debug/seccommon rc files. The import graph still needs checking against the final built image; source presence alone does not prove all imported vendor fragments exist in the vendor payload.
+- `init.mt6765.rc` contains many broad `chmod 0666` operations on device, procfs and sysfs nodes, and creates `/data/vendor/meta` and its subdirectory with mode 0777. These are concrete least-privilege review items, not proof that each permission is exploitable.
+- `init.oppo.debug.rc` contains multiple root-run diagnostics and hard-coded domains including `nativedump`, `rutilsdaemon`, `junklog`, and `perf_record`. Several sections are wrapped in vendor conditional directives. The preprocessed output must be checked; do not assume raw source directives are accepted by Android init.
+- Fingerprint and face init scripts also run helper services as root with `rutilsdaemon` labels and grant broad access to hardware nodes. These require corresponding policy definitions and narrow labels in the final merged policy.
+- The vendor repository's `proprietary/vendor/etc` listing did not expose a `selinux` directory at that level. This is not proof that vendor policy is absent elsewhere; exact vendor policy packaging and extracted image policy still need inspection.
+
+No source files were modified. No init parser, preprocessor, policy compiler, neverallow, or runtime test was executed.
+
 ## Result
 
 - SELinux enforcing/release readiness: FAIL.
