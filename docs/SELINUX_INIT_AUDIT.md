@@ -168,3 +168,29 @@ Conclusion: the source is **not yet dependency-clean for a build-readiness claim
 ## Next gate
 
 The next step is not to flip SELinux to enforcing blindly. First inspect the exact Android 12L combined policy and vendor policy inputs, map every referenced domain and label, then prepare a minimal policy port and validate it with the target build tools. Preserve the current source baseline until these checks are complete.
+
+## External OP4C7D / CPH2015 source cross-check (2026-12-27)
+
+Compared the four potentially active service references against two public device-tree copies:
+- `PawiX25/aosp_device_oppo_OP4C7D`, inspected commit `1e009cc6c1ec1674a0e380d8a96cdbb4f99f3308`.
+- `Aripin02/Dummy-dt-cph2015`, inspected commit `fbeee00e65200f30d81c2470e6465855bcc97f4b`.
+
+Both copies contain the same service declarations in `rootdir/etc/init.modem.rc` and `rootdir/etc/init.project.rc`:
+- `permission_check` -> `/vendor/bin/permission_check`
+- `terservice` -> `/vendor/bin/terservice`
+- `spm_script` -> `/vendor/bin/spm_loader`
+- `remosaic_daemon` -> `/vendor/bin/remosaic_daemon`
+
+The OP4C7D copy also contains the same `init.mt6765.rc` import references (`FWUpgradeInit.rc`, `init.volte.rc`, and `init.mal.rc`) seen in the BloomOS source. This independently corroborates that these references are inherited from the shared OP4C7D device-tree lineage, rather than being accidental transcription errors introduced in the BloomOS report.
+
+Important limitation: these are device-tree source copies, not verified CPH2015 stock firmware payloads. Their service declarations do not prove that the corresponding executable files are present in the target phone's vendor image, nor that all four services are required for the CPH2015 SKU. A GitHub search for public CPH2015/OP4C7D vendor payload evidence did not locate a reliable stock-vendor extraction containing these four binaries. Results for remosaic on other OPPO models and spm_loader on unrelated MT6765 devices are not sufficient to establish compatibility for this model and were not used as proof.
+
+Updated assessment:
+- The four service declarations are confirmed as inherited OP4C7D/CPH2015 device-tree references.
+- Their executable payloads remain unresolved in the BloomOS vendor source and copy manifest.
+- `permission_check` and `remosaic_daemon` remain the highest-priority dependencies because the inspected init sources contain explicit start triggers.
+- `terservice` and `spm_loader` remain potentially active through `class core`.
+- Do not remove, replace, or import binaries from another OPPO model based only on matching filenames. The next valid evidence is a verified CPH2015 stock vendor image/package list or an exact matching vendor extraction, followed by ELF/linker and policy checks.
+
+No device-tree service was edited. No binaries were copied from unrelated models. No ROM build or device test was performed.
+
