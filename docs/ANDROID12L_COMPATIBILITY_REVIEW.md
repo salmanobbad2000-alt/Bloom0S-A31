@@ -31,9 +31,9 @@ The device compatibility matrix declares `vendor-ndk` version 32 and `system-sdk
 
 The device tree has a long `proprietary-files.txt` list. The vendor makefile references a generated proprietary payload and multiple MediaTek framework/telephony components. A successful fetch of the makefile does not prove that every referenced binary exists, is for this exact handset build, or has compatible dependencies.
 
-### 4. Kernel is an older vendor kernel
+### 4. Kernel is an older vendor kernel — compiler path traced; build compatibility untested
 
-The kernel Makefile reports Linux 4.9.117. The MT6765 defconfig exists, but kernel version alone does not establish Android 12L compatibility. Required Android binder, filesystem, security, and vendor driver behavior must be validated against the intended Android 12L source tree.
+The kernel Makefile reports Linux 4.9.117 and the MT6765 defconfig exists. Follow-up inspection of the pinned BloomOS kernel task confirms that it intends to pass Clang as the C compiler and forwards the device's LLVM flags. The pinned Linux 4.9 Kbuild files inspected do not implement modern LLVM=1 / LLVM_IAS=1 tool selection, so the intended setup is Clang C compilation with GCC 4.9-prefixed assembler/linker tools. This is a source-level configuration finding only: the actual compiler binaries, expanded command, and kernel-only compile have not been tested. Kernel version and compiler selection alone do not establish Android 12L compatibility; binder, filesystem, security, and vendor driver behavior still require build-time validation.
 
 ### 5. Security configuration is not release-ready
 
@@ -53,7 +53,8 @@ A device-tree `vendorsetup.sh` was not found at the inspected branch path. A ker
 2. Verify that the vendor payload contains every referenced proprietary file and record the source firmware/build fingerprint.
 3. Inspect all device and vendor VINTF manifests and compare them with the Android 12L framework compatibility matrix.
 4. Identify the intended Android 12L / LineageOS 19.1 manifest, common dependencies, and required patches for MT6765.
-5. Run static build-configuration checks in a suitable build environment before attempting a full build.
+5. Verify the pinned kernel compiler/binutils in a suitable Linux x86_64 environment and run a kernel-only build before attempting a full build.
+6. Run static build-configuration checks and Android 12L VINTF/SELinux validation in the exact selected source environment.
 6. Keep all work on source branches and do not make device-side changes until a reproducible build and recovery plan exist.
 
 ## Source links
