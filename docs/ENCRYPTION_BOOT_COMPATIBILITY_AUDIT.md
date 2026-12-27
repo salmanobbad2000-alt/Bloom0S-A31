@@ -66,3 +66,21 @@ No instructions for flashing or modifying device partitions are part of this aud
 - Vendor fstab: https://github.com/BloomOSLabs/proprietary_vendor_oppo_OP4C7D/blob/bloom-1.0/proprietary/vendor/etc/fstab.mt6765
 - Vendor properties: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/vendor.prop
 - Device product makefile: https://github.com/BloomOSLabs/android_device_oppo_OP4C7D/blob/bloom-2.0/device.mk
+
+
+## 5. Kernel encryption and block-layer configuration
+
+The selected kernel defconfig `arch/arm64/configs/oppo6765_19581_defconfig` at kernel revision `2d30f0caba3d9ad658698c70a4f18134bcac5073` contains:
+- `CONFIG_EXT4_FS=y`
+- `CONFIG_EXT4_ENCRYPTION=y`
+- `CONFIG_DM_CRYPT=y`
+- `CONFIG_DM_VERITY=y`
+- `CONFIG_DM_VERITY_FEC=y`
+
+The kernel's ext4 Kconfig shows that `EXT4_ENCRYPTION` selects `FS_ENCRYPTION`; therefore, the absence of an explicit `CONFIG_FS_ENCRYPTION` line in the defconfig is not by itself evidence that fscrypt support is disabled. The kernel source also contains the FS encryption Kconfig and implementation files.
+
+This is a positive source-level compatibility signal for ext4 per-file encryption and device-mapper crypt/verity support. It does not prove that the final generated kernel config enables every required option, that Android 12L vold/fscrypt interfaces match this vendor kernel implementation, or that key management works at runtime.
+
+Kernel config source:
+- https://github.com/BloomOSLabs/android_kernel_oppo_OP4C7D/blob/2d30f0caba3d9ad658698c70a4f18134bcac5073/arch/arm64/configs/oppo6765_19581_defconfig
+- https://github.com/BloomOSLabs/android_kernel_oppo_OP4C7D/blob/2d30f0caba3d9ad658698c70a4f18134bcac5073/fs/ext4/Kconfig
