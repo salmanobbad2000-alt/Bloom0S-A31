@@ -70,6 +70,12 @@ The pinned device-tree files `AndroidProducts.mk`, `bloom_OP4C7D.mk`, `device.mk
 
 These are static source observations only. No files in the upstream device tree were modified. No product parsing, image sizing, AVB signing, OTA packaging, or device tests were run. The phone remains untouched.
 
+## Kernel-task cross-check update
+
+The pinned `vendor_bloom/build/tasks/kernel.mk` and `config/BoardConfigKernel.mk` were inspected after the earlier static review. The task passes a command-line `CC=...clang` override when `TARGET_KERNEL_CLANG_COMPILE` is enabled, and appends `TARGET_KERNEL_ADDITIONAL_FLAGS` to the final kernel make flags. Therefore the device's Clang request and `LLVM=1 LLVM_IAS=1` flags are wired into the intended invocation; the kernel Makefile's ordinary `CC = $(CROSS_COMPILE)gcc` assignment does not by itself override a command-line `CC`.
+
+The exact compiler/binutils binaries and final expanded command remain untested because no full source checkout/build host is available in this repository workflow. Linux 4.9.117 support for the requested LLVM integrated assembler and all LLVM substitutions remains a kernel-build test requirement, not a pass.
+
 ## Result
 
 - Product registration: PASS (text-level only).
