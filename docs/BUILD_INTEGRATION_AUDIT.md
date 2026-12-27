@@ -50,6 +50,26 @@ Assessment: this suppresses a validation path and cannot be treated as proof tha
 - No `lineage.dependencies` file was found at the device-tree root in the inspected branch.
 - This is not automatically a build failure because the current local manifest pins the known device, kernel, vendor, BloomOS common, and Crowdin repositories. It does mean future device-specific dependencies must be explicitly documented if discovered.
 
+## Additional source review — product and BoardConfig details
+
+The pinned device-tree files `AndroidProducts.mk`, `bloom_OP4C7D.mk`, `device.mk`, and `BoardConfig.mk` were re-opened at the exact manifest revision.
+
+### Findings requiring validation before a build
+
+1. **OTA assertion aliases need device-identity confirmation.** `TARGET_OTA_ASSERT_DEVICE` lists `CPH2015,CPH2081,OP4C7D`. The project target is CPH2015 / OP4C7D. The CPH2081 alias must not be assumed compatible without confirming its product/SKU, partition layout, and firmware relationship. No alias was removed.
+2. **Boot command line remains permissive.** `BOARD_KERNEL_CMDLINE` contains `androidboot.selinux=permissive`, consistent with the previously recorded kernel defconfig and SELinux release blocker.
+3. **AVB configuration uses AOSP test keys.** BoardConfig points boot/system/vendor/recovery AVB signing to `external/avb/test/data/testkey_rsa2048.pem`. This is a development placeholder, not a production trust configuration. No key or AVB setting was changed.
+4. **Recovery validation bypass remains enabled.** `TARGET_DISABLE_RECOVERY_AVB_VINTF_CHECK := true`; it must not be treated as a successful AVB/VINTF validation.
+5. **Legacy compatibility switches are enabled.** The BoardConfig sets `BUILD_BROKEN_DUP_RULES`, `BUILD_BROKEN_ELF_PREBUILT_PRODUCT_COPY_FILES`, `BUILD_BROKEN_PREBUILT_ELF_FILES`, and `BUILD_BROKEN_VENDOR_PROPERTY_NAMESPACE`. Their necessity and exact Android 12L effects must be established by build diagnostics; they are not proof of compatibility.
+6. **VNDK selection needs integration validation.** `BOARD_VNDK_VERSION := current` is declared while the proprietary vendor baseline originates from Android 9. The effective VNDK and linker namespace compatibility must be checked in the completed Android 12L product build.
+7. **Partition declarations are source values only.** The configured system/vendor/boot/recovery/DTBO sizes have not been compared against verified CPH2015 partition metadata. Do not use them as evidence that generated images fit the real device.
+8. **Product build description is Android 9-era.** `PRIVATE_BUILD_DESC` embeds an Android 9 stock build description. This may be intentional property compatibility metadata, but it must be reviewed against the target product properties and must not be mistaken for an Android 12L build identity.
+9. **Product property continuation needs parser validation.** The `PRODUCT_DEFAULT_PROPERTY_OVERRIDES` block contains a commented-out assignment between continued lines. Its parsed Make value has not been tested with the pinned Android 12L build system; validate it with the real product parser rather than editing it based on visual inspection.
+
+### Status
+
+These are static source observations only. No files in the upstream device tree were modified. No product parsing, image sizing, AVB signing, OTA packaging, or device tests were run. The phone remains untouched.
+
 ## Result
 
 - Product registration: PASS (text-level only).
