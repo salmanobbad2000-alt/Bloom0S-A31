@@ -15,7 +15,7 @@ This is a source baseline selection, not proof that the OP4C7D device tree build
 |---|---|---|
 | device/oppo/OP4C7D | BloomOSLabs/android_device_oppo_OP4C7D | 93abe47f27f9848749bb106b4958663261727f0c |
 | kernel/oppo/OP4C7D | BloomOSLabs/android_kernel_oppo_OP4C7D | 2d30f0caba3d9ad658698c70a4f18134bcac5073 |
-| vendor/oppo/OP4C7D | BloomOSLabs/proprietary_vendor_oppo_OP4C7D | 3b7aba099aad5058c8a5a84f04ed153551e2ad32 |
+| vendor/oppo/OP4C7D | BloomOSLabs/proprietary_vendor_oppo_OP4C7D | 3b7aba099aad5058ce3400d5622cb10fb4a164fb |
 | vendor/bloom | BloomOSLabs/vendor_bloom | 9d3b1a24875e1f72ad6c1a73e0b1855a25a106c4 |
 | vendor/crowdin | LineageOS/android_vendor_crowdin | c7f86d6917aae291203fd5989d0cb7016c8511ab |
 
@@ -28,6 +28,10 @@ Note: all BloomOSLabs device/kernel/vendor/vendor_bloom repositories are archive
 - vendor/lineage-priv/keys/keys.mk is included with -include and is optional; no private signing keys are added to this manifest.
 - vendor/extra/product.mk is included with inherit-product-if-exists and is optional.
 - Device BoardConfig.mk points to kernel/oppo/OP4C7D and includes vendor/oppo/OP4C7D/BoardConfigVendor.mk; both paths are covered by the local manifest.
+
+## Manifest consistency correction
+
+The vendor revision in `manifests/op4c7d.xml` was checked against the upstream GitHub commit API. The valid commit is `3b7aba099aad5058ce3400d5622cb10fb4a164fb`; an earlier revision string in this report was invalid and has been corrected. The manifest and this baseline now agree.
 
 ## Known blockers carried forward
 
