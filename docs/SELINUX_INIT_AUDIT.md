@@ -194,3 +194,25 @@ Updated assessment:
 
 No device-tree service was edited. No binaries were copied from unrelated models. No ROM build or device test was performed.
 
+## Vendor package-source audit for unresolved init services (2026-12-27)
+
+Inspected the complete recursive tree of `BloomOSLabs/proprietary_vendor_oppo_OP4C7D` at branch `bloom-1.0` (2,124 entries), plus its root `OP4C7D-vendor.mk` (274,790 bytes) and package/build metadata.
+
+Results:
+- No tree path exists for `permission_check`, `remosaic_daemon`, `terservice`, or `spm_loader`.
+- No matching target name appears in `OP4C7D-vendor.mk`; therefore this vendor repository does not declare any of the four executables as copied vendor payloads.
+- No separately named package/module in the inspected vendor repository tree was found that obviously supplies one of these executable paths.
+- The repository does contain remosaic-related shared libraries (32-bit and 64-bit), but no daemon executable. Those libraries alone do not satisfy the init service path.
+- The vendor tree does contain many other vendor executables and HIDL services, so the absence is specific to these four named files, not a generally empty vendor/bin directory.
+
+Cross-check against public CPH2015 firmware references:
+- Public firmware indexes list Android 9 CPH2015 packages, including builds identified as `CPH2015_MT6765_EX_11_A.81` and other CPH2015 releases. These pages establish that model-specific stock firmware packages are publicly indexed, but they do not expose a verified file manifest for the four service binaries.
+- A separate device-identification record reports CPH2015 / OP4C7D, MT6765 and Android 9 build metadata. This supports the target identity only; it does not establish the contents of any firmware package.
+
+Conclusion:
+- **Confirmed repository packaging gap:** all four service executables are absent from the inspected BloomOS vendor source tree and vendor makefile.
+- **Not yet established:** whether a matching CPH2015 stock vendor image contains them, whether they are supplied by a separate product package not represented in this repository, or whether a subset is obsolete/SKU-conditional.
+- Do not copy binaries from another model or change service declarations based on filename similarity. Resolve only from a verified CPH2015-matched vendor file inventory, then check ELF ABI/dependencies, init trigger reachability, and SELinux labels.
+
+No firmware was downloaded or unpacked, no binary was copied, and no source init file was modified. No build or runtime test was performed.
+
